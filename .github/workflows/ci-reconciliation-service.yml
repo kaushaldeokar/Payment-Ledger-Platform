@@ -1,0 +1,25 @@
+name: CI - reconciliation-service
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths-ignore:
+      - "VERSION"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/ci.yml
+    with:
+      module: reconciliation-service
+      image_name: payment-ledger-reconciliation-service
+      context: ./reconciliation-service
+      dockerfile: ./reconciliation-service/Dockerfile
+      port: "8083"
+      build_jar: true
+

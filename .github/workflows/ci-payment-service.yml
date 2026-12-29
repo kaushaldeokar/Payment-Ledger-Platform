@@ -1,0 +1,25 @@
+name: CI - payment-service
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths-ignore:
+      - "VERSION"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/ci.yml
+    with:
+      module: payment-service
+      image_name: payment-ledger-payment-service
+      context: ./payment-service
+      dockerfile: ./payment-service/Dockerfile
+      port: "8081"
+      build_jar: true
+

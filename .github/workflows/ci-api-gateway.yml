@@ -1,0 +1,25 @@
+name: CI - api-gateway
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths-ignore:
+      - "VERSION"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/ci.yml
+    with:
+      module: api-gateway
+      image_name: payment-ledger-api-gateway
+      context: ./api-gateway
+      dockerfile: ./api-gateway/Dockerfile
+      port: "8080"
+      build_jar: true
+

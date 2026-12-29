@@ -1,0 +1,53 @@
+name: Version Bump
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "VERSION"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    name: Bump VERSION patch
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and bump VERSION
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version_file="VERSION"
+          current="$(tr -d '[:space:]' < "$version_file" 2>/dev/null || true)"
+          if [[ -z "$current" ]]; then
+            current="0.0.0"
+          fi
+
+          if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "VERSION must be SemVer (x.y.z). Found: '$current'" >&2
+            exit 1
+          fi
+
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" && "${{ github.actor }}" != "github-actions[bot]" ]]; then
+            IFS='.' read -r major minor patch <<< "$current"
+            next="$major.$minor.$((patch + 1))"
+            printf '%s\n' "$next" > "$version_file"
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$version_file"
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: bump version to $next [skip ci]"
+              git push origin HEAD:main
+            fi
+          fi
+

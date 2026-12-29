@@ -1,0 +1,105 @@
+name: Reusable Service Publish
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        description: Maven module to package before image build
+        required: false
+        type: string
+      image_name:
+        description: Image name suffix in GHCR
+        required: true
+        type: string
+      context:
+        description: Docker build context
+        required: true
+        type: string
+      dockerfile:
+        description: Dockerfile path
+        required: true
+        type: string
+      port:
+        description: Service port passed as build arg
+        required: false
+        default: "8080"
+        type: string
+      build_jar:
+        description: Whether to run Maven package for module
+        required: false
+        default: true
+        type: boolean
+
+env:
+  REGISTRY: ghcr.io
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build and publish image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        if: ${{ inputs.build_jar }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Build module jar
+        if: ${{ inputs.build_jar }}
+        run: mvn -B -q -pl ${{ inputs.module }} -am package -DskipTests
+
+      - name: Resolve VERSION
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          value="$(tr -d '[:space:]' < VERSION 2>/dev/null || true)"
+          if [[ -z "$value" ]]; then value="0.0.0"; fi
+          if [[ ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "VERSION must be SemVer (x.y.z). Found: '$value'" >&2
+            exit 1
+          fi
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ inputs.image_name }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.value }}
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PORT=${{ inputs.port }}
+            VERSION=${{ steps.version.outputs.value }}
+
+

@@ -473,18 +473,36 @@ Also verified end-to-end with `docker compose` (full flow through the gateway, c
 
 **Limitations:** concurrency tests run on H2; production uses PostgreSQL `FOR UPDATE`, exercised only through the compose smoke test and the `loadtest/` tool (`cd loadtest && go run . -payments 20000 -workers 64` against a running stack), not a long soak test. The impact table above mixes a few measured data points with rough estimates and says which is which; no week-long run was performed. The Kafka test is slow (~1 min) because it starts an embedded ZooKeeper and broker.
 
+## CI/CD (GitHub Actions)
+
+Container image publishing is automated by per-service workflows that call reusable `/.github/workflows/ci.yml`.
+
+- **Trigger syntax:** each service workflow runs on pushes to `main`, tags matching `v*`, and manual dispatch.
+- **Versioning flow:** `/.github/workflows/version-bump.yml` bumps `VERSION` patch on each push to `main` and commits it.
+- **Build flow:** each service has its own workflow file, and each one builds/pushes exactly one image.
+- **Destination:** GitHub Container Registry (`ghcr.io`).
+- **Output:** each image is tagged with version (`VERSION`), branch, Git tag, SHA, and `latest` (default branch).
+
+For full workflow syntax and behavior details, see `docs/CI.md`.
+
 ## Project layout
 
 ```
 pom.xml                      parent (Spring Boot 3.3, Spring Cloud BOM, module list)
 Makefile                     build all modules, build/save/load images, start/stop the stack
-Dockerfile                   one parameterized image recipe: packages a pre-built service jar
+auth-service/Dockerfile      service-specific image recipe for auth-service
+payment-service/Dockerfile   service-specific image recipe for payment-service
+ledger-service/Dockerfile    service-specific image recipe for ledger-service
+reconciliation-service/Dockerfile  service-specific image recipe for reconciliation-service
+api-gateway/Dockerfile       service-specific image recipe for api-gateway
 infrastructure/
   docker-compose.yml         postgres + kafka + 5 services + ui, from pre-built images
   postgres/                  creates one database per service
   images/                    saved image archives (<service>-<TAG>.tar.gz), created by `make images`
 loadtest/                    Go load + consistency tool (throughput, idempotency, ledger invariants)
 ui/                          demo web console (static HTML/JS + nginx)
+docs/                        project documentation
+  CI.md                      CI/CD workflow syntax, versioning, registry destination, outputs
 common/                      shared library (security, errors, event contract)
 auth-service/  payment-service/  ledger-service/  reconciliation-service/  api-gateway/
 ```

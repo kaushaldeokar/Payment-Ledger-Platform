@@ -46,8 +46,8 @@ image-ui:
 
 image-%:
 	@echo ">> $(REGISTRY)/$*:$(TAG)"
-	$(DOCKER) build -q --build-arg MODULE=$* --build-arg PORT=$(PORT_$*) --build-arg VERSION=$(TAG) \
-		-t $(REGISTRY)/$*:$(TAG) -t $(REGISTRY)/$*:latest .
+	$(DOCKER) build -q --build-arg PORT=$(PORT_$*) --build-arg VERSION=$(TAG) \
+		-f $*/Dockerfile -t $(REGISTRY)/$*:$(TAG) -t $(REGISTRY)/$*:latest $*
 	$(DOCKER) save $(REGISTRY)/$*:$(TAG) | gzip > $(IMAGE_DIR)/$*-$(TAG).tar.gz
 
 load: ## Load saved images of this TAG from infrastructure/images into Docker

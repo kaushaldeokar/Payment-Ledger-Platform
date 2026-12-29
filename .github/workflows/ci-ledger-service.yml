@@ -1,0 +1,25 @@
+name: CI - ledger-service
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths-ignore:
+      - "VERSION"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/ci.yml
+    with:
+      module: ledger-service
+      image_name: payment-ledger-ledger-service
+      context: ./ledger-service
+      dockerfile: ./ledger-service/Dockerfile
+      port: "8082"
+      build_jar: true
+
