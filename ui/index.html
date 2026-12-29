@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment & Ledger Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Payment &amp; Ledger Console <small>demo UI over the real API</small></h1>
+  <div id="session">
+    <span id="who">Not signed in</span>
+    <button class="login" data-u="merchant1" data-p="merchant123">merchant1 (acme)</button>
+    <button class="login" data-u="merchant2" data-p="merchant123">merchant2 (globex)</button>
+    <button class="login" data-u="admin" data-p="admin123">admin</button>
+  </div>
+</header>
+
+<main>
+  <section id="payments-col">
+    <h2>1. Payments <span class="hint">payment-service</span></h2>
+    <form id="new-payment">
+      <input id="amount" type="number" min="0.01" step="0.01" value="100" title="Amount (USD)">
+      <select id="token" title="Payment method token">
+        <option value="tok_4242424242424242">card ****4242 (approved)</option>
+        <option value="tok_decline">card that declines</option>
+      </select>
+      <button type="submit">Authorize payment</button>
+    </form>
+    <table id="payments">
+      <thead><tr><th>Order</th><th>Amount</th><th>Captured</th><th>Refunded</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <div id="detail" class="card hidden">
+      <h3>Selected payment <code id="sel-id"></code></h3>
+      <div id="states"></div>
+      <div class="actions">
+        <label>Capture <input id="cap-amt" type="number" step="0.01" placeholder="full"></label>
+        <button id="btn-capture">Capture</button>
+        <label>Refund <input id="ref-amt" type="number" step="0.01" value="30"></label>
+        <button id="btn-refund">Refund</button>
+        <button id="btn-settle" class="admin">Settle (admin)</button>
+      </div>
+      <div class="actions">
+        <button id="btn-replay" class="ghost" title="Sends the same capture/refund again: nothing should change">
+          Replay last request (idempotency)
+        </button>
+        <button id="btn-over" class="ghost" title="Refund more than was captured: must be rejected">
+          Try over-refund
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="ledger-col">
+    <h2>2. Ledger <span class="hint">ledger-service, fed by Kafka</span></h2>
+    <div id="summary" class="cards"></div>
+    <div id="accounts"></div>
+    <h3>Entries by transaction <small>every transaction must sum to 0</small></h3>
+    <table id="entries">
+      <thead><tr><th>Transaction</th><th>Type</th><th>Account</th><th>Amount</th><th>Sum</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint" id="lag">Auto-refreshes every 2 s. A capture appears here a moment after the payment commits (eventual consistency).</p>
+  </section>
+
+  <section id="side-col">
+    <h2>3. Reconciliation <span class="hint">admin only</span></h2>
+    <button id="btn-recon" class="admin">Run reconciliation</button>
+    <ul id="reports"></ul>
+
+    <h2>Request log</h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+
+<footer>
+  Flow: <b>UI → gateway → payment-service → Kafka → ledger-service</b>. Reconciliation compares payments ↔ ledger ↔ PSP.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

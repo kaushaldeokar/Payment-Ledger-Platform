@@ -1,0 +1,12 @@
+.idea/
+*.iml
+.git/
+README.md
+infrastructure/images/
+loadtest/
+**/target/classes/
+**/target/test-classes/
+**/target/maven-*/
+**/target/surefire-reports/
+**/target/generated-*/
+**/target/*.original

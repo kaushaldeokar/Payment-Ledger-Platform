@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # /internal/** is deliberately not routed: service-to-service endpoints stay private.
+      routes:
+        - id: auth
+          uri: ${AUTH_SERVICE_URL:http://localhost:8084}
+          predicates: [Path=/api/v1/auth/**]
+        - id: payments
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8081}
+          predicates: [Path=/api/v1/payments/**]
+        - id: ledger
+          uri: ${LEDGER_SERVICE_URL:http://localhost:8082}
+          predicates: [Path=/api/v1/ledger/**]
+        - id: reconciliation
+          uri: ${RECONCILIATION_SERVICE_URL:http://localhost:8083}
+          predicates: [Path=/api/v1/reconciliation/**]
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
